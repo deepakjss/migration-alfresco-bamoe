@@ -1,0 +1,16 @@
+---
+description: Alfresco Activiti to BAMOE 9.3.1 migration guidance
+alwaysApply: true
+---
+
+# Alfresco -> BAMOE 9.3.1 Rule
+
+- Authoritative conversion mappings come from `docs/SKILL.md`.
+- Exhaustive scenario coverage and acceptance checks come from `docs/ALFRESCO_BAMOE_931_EXHAUSTIVE_COVERAGE.md`.
+- Migrate `activiti:*` usage to BPMN 2.0 + `drools`/jBPM-compatible constructs.
+- Convert `JavaDelegate` logic to CDI `WorkItemHandler` classes.
+- Replace script tasks (JavaScript/Groovy) with service-task handler pattern.
+- Map `activiti:assignee` and `activiti:candidateGroups` to `humanPerformer` / `potentialOwner`.
+- Keep flow control behavior intact (gateways, sequence flows, boundary events, timers).
+- Preserve process IDs and variable names unless migration requires explicit renaming.
+- For unsupported extensions, convert to `drools:metaData` migration TODOs and track manual remediation.

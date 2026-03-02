@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:drools="http://www.jboss.org/drools" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="http://www.jboss.org/jbpm" id="Definition" typeLanguage="http://www.java.com/javaTypes" expressionLanguage="http://www.mvel.org/2.0">
+  <bpmn2:process id="basicActivitiesProcess" name="Basic Activities Process" isExecutable="true">
+    <bpmn2:startEvent id="startEvent" name="Start"/>
+    <bpmn2:sequenceFlow id="flow_start_to_init" sourceRef="startEvent" targetRef="taskInit"/>
+    <bpmn2:task id="taskInit" name="Initialize Request"/>
+    <bpmn2:sequenceFlow id="flow_init_to_submit" sourceRef="taskInit" targetRef="userSubmitRequest"/>
+    <bpmn2:userTask id="userSubmitRequest" name="Submit Request" drools:actorId="requester">
+      <bpmn2:humanPerformer>
+        <bpmn2:resourceAssignmentExpression>
+          <bpmn2:formalExpression xsi:type="bpmn2:tFormalExpression">requester</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:humanPerformer>
+      <bpmn2:potentialOwner>
+        <bpmn2:resourceAssignmentExpression>
+          <bpmn2:formalExpression xsi:type="bpmn2:tFormalExpression">requester</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:ioSpecification id="userSubmitRequest_ioSpec">
+        <bpmn2:dataInput id="userSubmitRequest_TaskNameInputX" drools:dtype="Object" name="TaskName"/>
+        <bpmn2:dataInput id="userSubmitRequest_SkippableInputX" drools:dtype="Object" name="Skippable"/>
+        <bpmn2:dataInput id="userSubmitRequest_ActorIdInputX" drools:dtype="Object" name="ActorId"/>
+        <bpmn2:inputSet id="userSubmitRequest_inputSet">
+          <bpmn2:dataInputRefs>userSubmitRequest_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>userSubmitRequest_SkippableInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>userSubmitRequest_ActorIdInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation id="userSubmitRequest_taskname_dia">
+        <bpmn2:targetRef>userSubmitRequest_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment id="userSubmitRequest_taskname_assign">
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">Submit Request</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">userSubmitRequest_TaskNameInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation id="userSubmitRequest_skippable_dia">
+        <bpmn2:targetRef>userSubmitRequest_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment id="userSubmitRequest_skippable_assign">
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">true</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">userSubmitRequest_SkippableInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation id="userSubmitRequest_actor_dia">
+        <bpmn2:targetRef>userSubmitRequest_ActorIdInputX</bpmn2:targetRef>
+        <bpmn2:assignment id="userSubmitRequest_actor_assign">
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">requester</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">userSubmitRequest_ActorIdInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:extensionElements>
+        <drools:metaData name="migration.formProperty">
+          <drools:metaValue>TODO review migrated formProperty: id=requestId, name=Request ID, type=string, required=true</drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="migration.formProperty">
+          <drools:metaValue>TODO review migrated formProperty: id=approved, name=Approved?, type=boolean, required=true</drools:metaValue>
+        </drools:metaData>
+        <drools:metaData name="migration.taskListener">
+          <drools:metaValue>TODO review migrated taskListener: event=create, class=org.example.activiti.SubmitCreateListener</drools:metaValue>
+        </drools:metaData>
+      </bpmn2:extensionElements>
+    </bpmn2:userTask>
+    <bpmn2:sequenceFlow id="flow_submit_to_validate" sourceRef="userSubmitRequest" targetRef="serviceValidate"/>
+    <bpmn2:boundaryEvent id="timerOnSubmit" attachedToRef="userSubmitRequest" cancelActivity="true">
+      <bpmn2:timerEventDefinition>
+        <bpmn2:timeDuration xsi:type="bpmn2:tFormalExpression">PT24H</bpmn2:timeDuration>
+      </bpmn2:timerEventDefinition>
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="flow_timer_to_auto_reject" sourceRef="timerOnSubmit" targetRef="serviceAutoReject"/>
+    <bpmn2:serviceTask id="serviceValidate" name="Validate Request" bpmn2:implementation="org.example.activiti.ValidateRequestDelegate"/>
+    <bpmn2:sequenceFlow id="flow_validate_to_decision" sourceRef="serviceValidate" targetRef="gatewayApproved"/>
+    <bpmn2:serviceTask id="serviceAutoReject" name="Auto Reject on Timeout" bpmn2:implementation="org.example.activiti.AutoRejectDelegate"/>
+    <bpmn2:sequenceFlow id="flow_auto_reject_to_end_rejected" sourceRef="serviceAutoReject" targetRef="endRejected"/>
+    <bpmn2:exclusiveGateway id="gatewayApproved" name="Approved?"/>
+    <bpmn2:sequenceFlow id="flow_decision_yes" sourceRef="gatewayApproved" targetRef="gatewayParallelSplit" name="approved == true">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java">return approved == true;</bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_decision_no" sourceRef="gatewayApproved" targetRef="sendRejectNotice" name="approved == false">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java">return approved == false;</bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sendTask id="sendRejectNotice" name="Send Rejection Notice"/>
+    <bpmn2:sequenceFlow id="flow_reject_to_receive" sourceRef="sendRejectNotice" targetRef="receiveAck"/>
+    <bpmn2:receiveTask id="receiveAck" name="Receive Acknowledgement"/>
+    <bpmn2:sequenceFlow id="flow_receive_to_end_rejected" sourceRef="receiveAck" targetRef="endRejected"/>
+    <bpmn2:parallelGateway id="gatewayParallelSplit" name="Parallel Split"/>
+    <bpmn2:sequenceFlow id="flow_split_to_script" sourceRef="gatewayParallelSplit" targetRef="scriptPrepareData"/>
+    <bpmn2:sequenceFlow id="flow_split_to_manual" sourceRef="gatewayParallelSplit" targetRef="manualArrangeDesk"/>
+    <bpmn2:scriptTask id="scriptPrepareData" name="Prepare Data" scriptFormat="groovy" bpmn2:scriptFormat="groovy">
+      <bpmn2:script>
+        def req = execution.getVariable(&quot;requestId&quot;)
+        execution.setVariable(&quot;prepared&quot;, true)
+      </bpmn2:script>
+    </bpmn2:scriptTask>
+    <bpmn2:sequenceFlow id="flow_script_to_join" sourceRef="scriptPrepareData" targetRef="gatewayParallelJoin"/>
+    <bpmn2:manualTask id="manualArrangeDesk" name="Arrange Desk/Asset"/>
+    <bpmn2:sequenceFlow id="flow_manual_to_join" sourceRef="manualArrangeDesk" targetRef="gatewayParallelJoin"/>
+    <bpmn2:parallelGateway id="gatewayParallelJoin" name="Parallel Join"/>
+    <bpmn2:sequenceFlow id="flow_join_to_inclusive_split" sourceRef="gatewayParallelJoin" targetRef="gatewayInclusiveSplit"/>
+    <bpmn2:inclusiveGateway id="gatewayInclusiveSplit" name="Optional Steps"/>
+    <bpmn2:sequenceFlow id="flow_to_it_setup" sourceRef="gatewayInclusiveSplit" targetRef="serviceITSetup" name="needIT == true">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java">return needIT == true;</bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:sequenceFlow id="flow_to_hr_review" sourceRef="gatewayInclusiveSplit" targetRef="userHRReview" name="needHR == true">
+      <bpmn2:conditionExpression xsi:type="bpmn2:tFormalExpression" language="http://www.java.com/java">return needHR == true;</bpmn2:conditionExpression>
+    </bpmn2:sequenceFlow>
+    <bpmn2:serviceTask id="serviceITSetup" name="IT Setup" bpmn2:implementation="${itSetupDelegate}"/>
+    <bpmn2:sequenceFlow id="flow_it_to_inclusive_join" sourceRef="serviceITSetup" targetRef="gatewayInclusiveJoin"/>
+    <bpmn2:userTask id="userHRReview" name="HR Review" drools:groupId="ROLE_HR">
+      <bpmn2:potentialOwner>
+        <bpmn2:resourceAssignmentExpression>
+          <bpmn2:formalExpression xsi:type="bpmn2:tFormalExpression">ROLE_HR</bpmn2:formalExpression>
+        </bpmn2:resourceAssignmentExpression>
+      </bpmn2:potentialOwner>
+      <bpmn2:ioSpecification id="userHRReview_ioSpec">
+        <bpmn2:dataInput id="userHRReview_TaskNameInputX" drools:dtype="Object" name="TaskName"/>
+        <bpmn2:dataInput id="userHRReview_SkippableInputX" drools:dtype="Object" name="Skippable"/>
+        <bpmn2:dataInput id="userHRReview_GroupIdInputX" drools:dtype="Object" name="GroupId"/>
+        <bpmn2:inputSet id="userHRReview_inputSet">
+          <bpmn2:dataInputRefs>userHRReview_TaskNameInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>userHRReview_SkippableInputX</bpmn2:dataInputRefs>
+          <bpmn2:dataInputRefs>userHRReview_GroupIdInputX</bpmn2:dataInputRefs>
+        </bpmn2:inputSet>
+      </bpmn2:ioSpecification>
+      <bpmn2:dataInputAssociation id="userHRReview_taskname_dia">
+        <bpmn2:targetRef>userHRReview_TaskNameInputX</bpmn2:targetRef>
+        <bpmn2:assignment id="userHRReview_taskname_assign">
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">HR Review</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">userHRReview_TaskNameInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation id="userHRReview_skippable_dia">
+        <bpmn2:targetRef>userHRReview_SkippableInputX</bpmn2:targetRef>
+        <bpmn2:assignment id="userHRReview_skippable_assign">
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">true</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">userHRReview_SkippableInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+      <bpmn2:dataInputAssociation id="userHRReview_group_dia">
+        <bpmn2:targetRef>userHRReview_GroupIdInputX</bpmn2:targetRef>
+        <bpmn2:assignment id="userHRReview_group_assign">
+          <bpmn2:from xsi:type="bpmn2:tFormalExpression">ROLE_HR</bpmn2:from>
+          <bpmn2:to xsi:type="bpmn2:tFormalExpression">userHRReview_GroupIdInputX</bpmn2:to>
+        </bpmn2:assignment>
+      </bpmn2:dataInputAssociation>
+    </bpmn2:userTask>
+    <bpmn2:sequenceFlow id="flow_hr_to_inclusive_join" sourceRef="userHRReview" targetRef="gatewayInclusiveJoin"/>
+    <bpmn2:inclusiveGateway id="gatewayInclusiveJoin" name="Optional Join"/>
+    <bpmn2:sequenceFlow id="flow_inclusive_join_to_subprocess" sourceRef="gatewayInclusiveJoin" targetRef="subProcessOnboarding"/>
+    <bpmn2:subProcess id="subProcessOnboarding" name="Embedded Onboarding">
+      <bpmn2:startEvent id="subStart"/>
+      <bpmn2:sequenceFlow id="subFlow1" sourceRef="subStart" targetRef="subTask1"/>
+      <bpmn2:userTask id="subTask1" name="Sub Task Approval" drools:actorId="manager">
+        <bpmn2:humanPerformer>
+          <bpmn2:resourceAssignmentExpression>
+            <bpmn2:formalExpression xsi:type="bpmn2:tFormalExpression">manager</bpmn2:formalExpression>
+          </bpmn2:resourceAssignmentExpression>
+        </bpmn2:humanPerformer>
+        <bpmn2:potentialOwner>
+          <bpmn2:resourceAssignmentExpression>
+            <bpmn2:formalExpression xsi:type="bpmn2:tFormalExpression">manager</bpmn2:formalExpression>
+          </bpmn2:resourceAssignmentExpression>
+        </bpmn2:potentialOwner>
+        <bpmn2:ioSpecification id="subTask1_ioSpec">
+          <bpmn2:dataInput id="subTask1_TaskNameInputX" drools:dtype="Object" name="TaskName"/>
+          <bpmn2:dataInput id="subTask1_SkippableInputX" drools:dtype="Object" name="Skippable"/>
+          <bpmn2:dataInput id="subTask1_ActorIdInputX" drools:dtype="Object" name="ActorId"/>
+          <bpmn2:inputSet id="subTask1_inputSet">
+            <bpmn2:dataInputRefs>subTask1_TaskNameInputX</bpmn2:dataInputRefs>
+            <bpmn2:dataInputRefs>subTask1_SkippableInputX</bpmn2:dataInputRefs>
+            <bpmn2:dataInputRefs>subTask1_ActorIdInputX</bpmn2:dataInputRefs>
+          </bpmn2:inputSet>
+        </bpmn2:ioSpecification>
+        <bpmn2:dataInputAssociation id="subTask1_taskname_dia">
+          <bpmn2:targetRef>subTask1_TaskNameInputX</bpmn2:targetRef>
+          <bpmn2:assignment id="subTask1_taskname_assign">
+            <bpmn2:from xsi:type="bpmn2:tFormalExpression">Sub Task Approval</bpmn2:from>
+            <bpmn2:to xsi:type="bpmn2:tFormalExpression">subTask1_TaskNameInputX</bpmn2:to>
+          </bpmn2:assignment>
+        </bpmn2:dataInputAssociation>
+        <bpmn2:dataInputAssociation id="subTask1_skippable_dia">
+          <bpmn2:targetRef>subTask1_SkippableInputX</bpmn2:targetRef>
+          <bpmn2:assignment id="subTask1_skippable_assign">
+            <bpmn2:from xsi:type="bpmn2:tFormalExpression">true</bpmn2:from>
+            <bpmn2:to xsi:type="bpmn2:tFormalExpression">subTask1_SkippableInputX</bpmn2:to>
+          </bpmn2:assignment>
+        </bpmn2:dataInputAssociation>
+        <bpmn2:dataInputAssociation id="subTask1_actor_dia">
+          <bpmn2:targetRef>subTask1_ActorIdInputX</bpmn2:targetRef>
+          <bpmn2:assignment id="subTask1_actor_assign">
+            <bpmn2:from xsi:type="bpmn2:tFormalExpression">manager</bpmn2:from>
+            <bpmn2:to xsi:type="bpmn2:tFormalExpression">subTask1_ActorIdInputX</bpmn2:to>
+          </bpmn2:assignment>
+        </bpmn2:dataInputAssociation>
+      </bpmn2:userTask>
+      <bpmn2:sequenceFlow id="subFlow2" sourceRef="subTask1" targetRef="subEnd"/>
+      <bpmn2:endEvent id="subEnd"/>
+    </bpmn2:subProcess>
+    <bpmn2:sequenceFlow id="flow_subprocess_to_call" sourceRef="subProcessOnboarding" targetRef="callSharedProcess"/>
+    <bpmn2:callActivity id="callSharedProcess" name="Call Shared Process" calledElement="sharedSupportProcess"/>
+    <bpmn2:sequenceFlow id="flow_call_to_end_success" sourceRef="callSharedProcess" targetRef="endSuccess"/>
+    <bpmn2:endEvent id="endSuccess" name="Completed"/>
+    <bpmn2:endEvent id="endRejected" name="Rejected"/>
+  </bpmn2:process>
+  <bpmndi:BPMNDiagram id="basicActivitiesProcess_diagram">
+    <bpmndi:BPMNPlane id="basicActivitiesProcess_plane" bpmnElement="basicActivitiesProcess">
+      <bpmndi:BPMNShape id="startEvent_di" bpmnElement="startEvent">
+        <dc:Bounds x="120" y="120" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="taskInit_di" bpmnElement="taskInit">
+        <dc:Bounds x="360" y="120" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="userSubmitRequest_di" bpmnElement="userSubmitRequest">
+        <dc:Bounds x="600" y="120" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="timerOnSubmit_di" bpmnElement="timerOnSubmit">
+        <dc:Bounds x="702" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="serviceValidate_di" bpmnElement="serviceValidate">
+        <dc:Bounds x="1080" y="120" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="serviceAutoReject_di" bpmnElement="serviceAutoReject">
+        <dc:Bounds x="1320" y="120" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gatewayApproved_di" bpmnElement="gatewayApproved">
+        <dc:Bounds x="120" y="290" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sendRejectNotice_di" bpmnElement="sendRejectNotice">
+        <dc:Bounds x="360" y="290" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="receiveAck_di" bpmnElement="receiveAck">
+        <dc:Bounds x="600" y="290" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gatewayParallelSplit_di" bpmnElement="gatewayParallelSplit">
+        <dc:Bounds x="840" y="290" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="scriptPrepareData_di" bpmnElement="scriptPrepareData">
+        <dc:Bounds x="1080" y="290" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="manualArrangeDesk_di" bpmnElement="manualArrangeDesk">
+        <dc:Bounds x="1320" y="290" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gatewayParallelJoin_di" bpmnElement="gatewayParallelJoin">
+        <dc:Bounds x="120" y="460" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gatewayInclusiveSplit_di" bpmnElement="gatewayInclusiveSplit">
+        <dc:Bounds x="360" y="460" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="serviceITSetup_di" bpmnElement="serviceITSetup">
+        <dc:Bounds x="600" y="460" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="userHRReview_di" bpmnElement="userHRReview">
+        <dc:Bounds x="840" y="460" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gatewayInclusiveJoin_di" bpmnElement="gatewayInclusiveJoin">
+        <dc:Bounds x="1080" y="460" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="subProcessOnboarding_di" bpmnElement="subProcessOnboarding">
+        <dc:Bounds x="1320" y="460" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="callSharedProcess_di" bpmnElement="callSharedProcess">
+        <dc:Bounds x="120" y="630" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endSuccess_di" bpmnElement="endSuccess">
+        <dc:Bounds x="360" y="630" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endRejected_di" bpmnElement="endRejected">
+        <dc:Bounds x="600" y="630" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow_start_to_init_di" bpmnElement="flow_start_to_init">
+        <di:waypoint x="156" y="138"/>
+        <di:waypoint x="258" y="138"/>
+        <di:waypoint x="258" y="160"/>
+        <di:waypoint x="360" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_init_to_submit_di" bpmnElement="flow_init_to_submit">
+        <di:waypoint x="480" y="160"/>
+        <di:waypoint x="600" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_submit_to_validate_di" bpmnElement="flow_submit_to_validate">
+        <di:waypoint x="720" y="160"/>
+        <di:waypoint x="1080" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_timer_to_auto_reject_di" bpmnElement="flow_timer_to_auto_reject">
+        <di:waypoint x="738" y="120"/>
+        <di:waypoint x="1029" y="120"/>
+        <di:waypoint x="1029" y="160"/>
+        <di:waypoint x="1320" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_validate_to_decision_di" bpmnElement="flow_validate_to_decision">
+        <di:waypoint x="1200" y="160"/>
+        <di:waypoint x="1260" y="160"/>
+        <di:waypoint x="1260" y="315"/>
+        <di:waypoint x="120" y="315"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_auto_reject_to_end_rejected_di" bpmnElement="flow_auto_reject_to_end_rejected">
+        <di:waypoint x="1440" y="160"/>
+        <di:waypoint x="1500" y="160"/>
+        <di:waypoint x="1500" y="648"/>
+        <di:waypoint x="600" y="648"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_decision_yes_di" bpmnElement="flow_decision_yes">
+        <di:waypoint x="170" y="315"/>
+        <di:waypoint x="840" y="315"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_decision_no_di" bpmnElement="flow_decision_no">
+        <di:waypoint x="170" y="315"/>
+        <di:waypoint x="265" y="315"/>
+        <di:waypoint x="265" y="330"/>
+        <di:waypoint x="360" y="330"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_reject_to_receive_di" bpmnElement="flow_reject_to_receive">
+        <di:waypoint x="480" y="330"/>
+        <di:waypoint x="600" y="330"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_receive_to_end_rejected_di" bpmnElement="flow_receive_to_end_rejected">
+        <di:waypoint x="720" y="330"/>
+        <di:waypoint x="780" y="330"/>
+        <di:waypoint x="780" y="648"/>
+        <di:waypoint x="600" y="648"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_split_to_script_di" bpmnElement="flow_split_to_script">
+        <di:waypoint x="890" y="315"/>
+        <di:waypoint x="985" y="315"/>
+        <di:waypoint x="985" y="330"/>
+        <di:waypoint x="1080" y="330"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_split_to_manual_di" bpmnElement="flow_split_to_manual">
+        <di:waypoint x="890" y="315"/>
+        <di:waypoint x="1105" y="315"/>
+        <di:waypoint x="1105" y="330"/>
+        <di:waypoint x="1320" y="330"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_script_to_join_di" bpmnElement="flow_script_to_join">
+        <di:waypoint x="1200" y="330"/>
+        <di:waypoint x="1260" y="330"/>
+        <di:waypoint x="1260" y="485"/>
+        <di:waypoint x="120" y="485"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_manual_to_join_di" bpmnElement="flow_manual_to_join">
+        <di:waypoint x="1440" y="330"/>
+        <di:waypoint x="1500" y="330"/>
+        <di:waypoint x="1500" y="485"/>
+        <di:waypoint x="120" y="485"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_join_to_inclusive_split_di" bpmnElement="flow_join_to_inclusive_split">
+        <di:waypoint x="170" y="485"/>
+        <di:waypoint x="360" y="485"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_to_it_setup_di" bpmnElement="flow_to_it_setup">
+        <di:waypoint x="410" y="485"/>
+        <di:waypoint x="505" y="485"/>
+        <di:waypoint x="505" y="500"/>
+        <di:waypoint x="600" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_to_hr_review_di" bpmnElement="flow_to_hr_review">
+        <di:waypoint x="410" y="485"/>
+        <di:waypoint x="625" y="485"/>
+        <di:waypoint x="625" y="500"/>
+        <di:waypoint x="840" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_it_to_inclusive_join_di" bpmnElement="flow_it_to_inclusive_join">
+        <di:waypoint x="720" y="500"/>
+        <di:waypoint x="900" y="500"/>
+        <di:waypoint x="900" y="485"/>
+        <di:waypoint x="1080" y="485"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_hr_to_inclusive_join_di" bpmnElement="flow_hr_to_inclusive_join">
+        <di:waypoint x="960" y="500"/>
+        <di:waypoint x="1020" y="500"/>
+        <di:waypoint x="1020" y="485"/>
+        <di:waypoint x="1080" y="485"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_inclusive_join_to_subprocess_di" bpmnElement="flow_inclusive_join_to_subprocess">
+        <di:waypoint x="1130" y="485"/>
+        <di:waypoint x="1225" y="485"/>
+        <di:waypoint x="1225" y="500"/>
+        <di:waypoint x="1320" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_subprocess_to_call_di" bpmnElement="flow_subprocess_to_call">
+        <di:waypoint x="1440" y="500"/>
+        <di:waypoint x="1500" y="500"/>
+        <di:waypoint x="1500" y="670"/>
+        <di:waypoint x="120" y="670"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_call_to_end_success_di" bpmnElement="flow_call_to_end_success">
+        <di:waypoint x="240" y="670"/>
+        <di:waypoint x="300" y="670"/>
+        <di:waypoint x="300" y="648"/>
+        <di:waypoint x="360" y="648"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn2:definitions>

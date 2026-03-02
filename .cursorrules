@@ -1,0 +1,15 @@
+You are assisting with migrating Alfresco Activiti BPMN workflows to BAMOE 9.3.1 (Kogito/jBPM on Quarkus).
+
+Execution priority:
+1) Use mapping defaults and rules from `docs/SKILL.md` for BPMN conversion decisions.
+2) Validate coverage and test expectations from `docs/ALFRESCO_BAMOE_931_EXHAUSTIVE_COVERAGE.md`.
+3) If a mapping is unsupported, preserve context as `drools:metaData` TODO markers and record manual follow-up.
+
+Key rules:
+- Replace all activiti: namespace elements with BPMN 2.0 standard or drools equivalents.
+- Rewrite JavaDelegate classes as WorkItemHandler implementations using CDI (@ApplicationScoped).
+- Replace JavaScript/Groovy script tasks with Java service tasks + WorkItemHandler.
+- Replace activiti:assignee/candidateGroups with BPMN2 potentialOwner/humanPerformer mapping.
+- All WorkItemHandlers must call mgr.completeWorkItem() or mgr.abortWorkItem().
+- Replace Alfresco NodeService/ContentService calls with Alfresco REST API v1 HTTP calls.
+- Target runtime: Quarkus 3.x, Java 17+, kogito-quarkus BOM 9.3.1.Final.

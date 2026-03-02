@@ -1,0 +1,142 @@
+{
+  "run_at_utc": "2026-03-02T04:09:24Z",
+  "bamoe_version": "9.3.1",
+  "input": "/Users/tarkeshwarnathsrivastava/Documents/POC/migration-workspace/sample-alfresco-basic-activities.bpmn20.xml",
+  "out_dir": "/Users/tarkeshwarnathsrivastava/Documents/POC/migration-workspace",
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "results": [
+    {
+      "source": "/Users/tarkeshwarnathsrivastava/Documents/POC/migration-workspace/sample-alfresco-basic-activities.bpmn20.xml",
+      "output": "/Users/tarkeshwarnathsrivastava/Documents/POC/migration-workspace/sample-alfresco-basic-activities-bamoe931.bpmn",
+      "status": "PASS",
+      "error": "",
+      "coverage": {
+        "input_counts": {
+          "startEvent": 2,
+          "sequenceFlow": 24,
+          "task": 1,
+          "userTask": 3,
+          "extensionElements": 1,
+          "boundaryEvent": 1,
+          "serviceTask": 3,
+          "exclusiveGateway": 1,
+          "conditionExpression": 4,
+          "sendTask": 1,
+          "receiveTask": 1,
+          "parallelGateway": 2,
+          "scriptTask": 1,
+          "manualTask": 1,
+          "inclusiveGateway": 2,
+          "subProcess": 1,
+          "endEvent": 3,
+          "callActivity": 1
+        },
+        "output_counts": {
+          "startEvent": 2,
+          "sequenceFlow": 24,
+          "task": 1,
+          "userTask": 3,
+          "extensionElements": 1,
+          "boundaryEvent": 1,
+          "serviceTask": 3,
+          "exclusiveGateway": 1,
+          "conditionExpression": 4,
+          "sendTask": 1,
+          "receiveTask": 1,
+          "parallelGateway": 2,
+          "scriptTask": 1,
+          "manualTask": 1,
+          "inclusiveGateway": 2,
+          "subProcess": 1,
+          "endEvent": 3,
+          "callActivity": 1
+        },
+        "input_id_count": 48,
+        "output_id_count": 48,
+        "missing_ids_count": 0,
+        "missing_ids_preview": []
+      },
+      "risk": {
+        "risk_level": "high",
+        "warning_count": 7,
+        "warnings": [
+          {
+            "code": "partial-boundary-event",
+            "severity": "medium",
+            "message": "Boundary events need behavior verification (interrupting/non-interrupting, compensation, timer).",
+            "count": 1,
+            "sample_ids": [
+              "timerOnSubmit"
+            ]
+          },
+          {
+            "code": "partial-call-activity",
+            "severity": "medium",
+            "message": "Call activity variable mapping and calledElement resolution may require manual checks.",
+            "count": 1,
+            "sample_ids": [
+              "callSharedProcess"
+            ]
+          },
+          {
+            "code": "partial-subprocess",
+            "severity": "medium",
+            "message": "Sub-process scope/variable semantics should be validated.",
+            "count": 1,
+            "sample_ids": [
+              "subProcessOnboarding"
+            ]
+          },
+          {
+            "code": "partial-timer-event",
+            "severity": "medium",
+            "message": "Timer expression format should be validated in jBPM runtime.",
+            "count": 1,
+            "sample_ids": []
+          },
+          {
+            "code": "extension-taskListener",
+            "severity": "high",
+            "message": "Extension 'taskListener' is engine-specific and may require manual migration logic.",
+            "count": 1,
+            "sample_ids": []
+          },
+          {
+            "code": "extension-formProperty",
+            "severity": "medium",
+            "message": "Extension 'formProperty' is engine-specific and may require manual migration logic.",
+            "count": 2,
+            "sample_ids": [
+              "requestId",
+              "approved"
+            ]
+          },
+          {
+            "code": "foreign-namespaced-attributes",
+            "severity": "medium",
+            "message": "Foreign-namespaced attributes detected (Activiti/Camunda/engine extensions). Verify runtime semantics.",
+            "count": 8,
+            "sample_ids": [
+              "userSubmitRequest:assignee",
+              "userSubmitRequest:formKey",
+              "serviceValidate:class",
+              "serviceAutoReject:class",
+              "serviceITSetup:delegateExpression",
+              "userHRReview:candidateGroups",
+              "userHRReview:formKey",
+              "subTask1:assignee"
+            ]
+          }
+        ]
+      },
+      "report_entries": [
+        {
+          "converted": "process",
+          "id": "basicActivitiesProcess"
+        }
+      ]
+    }
+  ]
+}

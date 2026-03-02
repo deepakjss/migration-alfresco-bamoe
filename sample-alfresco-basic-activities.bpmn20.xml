@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions
+  xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:activiti="http://activiti.org/bpmn"
+  targetNamespace="http://www.activiti.org/sample/basic">
+
+  <process id="basicActivitiesProcess" name="Basic Activities Process" isExecutable="true">
+
+    <!-- Start -->
+    <startEvent id="startEvent" name="Start" />
+    <sequenceFlow id="flow_start_to_init" sourceRef="startEvent" targetRef="taskInit" />
+
+    <!-- Generic task -->
+    <task id="taskInit" name="Initialize Request" />
+    <sequenceFlow id="flow_init_to_submit" sourceRef="taskInit" targetRef="userSubmitRequest" />
+
+    <!-- User task with Alfresco/Activiti-style extensions -->
+    <userTask
+      id="userSubmitRequest"
+      name="Submit Request"
+      activiti:assignee="${requester}"
+      activiti:formKey="submit-request-form">
+      <extensionElements>
+        <activiti:formProperty id="requestId" name="Request ID" type="string" required="true" />
+        <activiti:formProperty id="approved" name="Approved?" type="boolean" required="true" />
+        <activiti:taskListener event="create" class="org.example.activiti.SubmitCreateListener" />
+      </extensionElements>
+    </userTask>
+    <sequenceFlow id="flow_submit_to_validate" sourceRef="userSubmitRequest" targetRef="serviceValidate" />
+
+    <!-- Boundary timer event -->
+    <boundaryEvent id="timerOnSubmit" attachedToRef="userSubmitRequest" cancelActivity="true">
+      <timerEventDefinition>
+        <timeDuration>PT24H</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="flow_timer_to_auto_reject" sourceRef="timerOnSubmit" targetRef="serviceAutoReject" />
+
+    <!-- Service tasks -->
+    <serviceTask
+      id="serviceValidate"
+      name="Validate Request"
+      activiti:class="org.example.activiti.ValidateRequestDelegate" />
+    <sequenceFlow id="flow_validate_to_decision" sourceRef="serviceValidate" targetRef="gatewayApproved" />
+
+    <serviceTask
+      id="serviceAutoReject"
+      name="Auto Reject on Timeout"
+      activiti:class="org.example.activiti.AutoRejectDelegate" />
+    <sequenceFlow id="flow_auto_reject_to_end_rejected" sourceRef="serviceAutoReject" targetRef="endRejected" />
+
+    <!-- Exclusive gateway with conditions -->
+    <exclusiveGateway id="gatewayApproved" name="Approved?" />
+    <sequenceFlow id="flow_decision_yes" sourceRef="gatewayApproved" targetRef="gatewayParallelSplit">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approved == true}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_decision_no" sourceRef="gatewayApproved" targetRef="sendRejectNotice">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approved == false}]]></conditionExpression>
+    </sequenceFlow>
+
+    <!-- Send/Receive path for rejection -->
+    <sendTask id="sendRejectNotice" name="Send Rejection Notice" />
+    <sequenceFlow id="flow_reject_to_receive" sourceRef="sendRejectNotice" targetRef="receiveAck" />
+
+    <receiveTask id="receiveAck" name="Receive Acknowledgement" />
+    <sequenceFlow id="flow_receive_to_end_rejected" sourceRef="receiveAck" targetRef="endRejected" />
+
+    <!-- Parallel branch -->
+    <parallelGateway id="gatewayParallelSplit" name="Parallel Split" />
+    <sequenceFlow id="flow_split_to_script" sourceRef="gatewayParallelSplit" targetRef="scriptPrepareData" />
+    <sequenceFlow id="flow_split_to_manual" sourceRef="gatewayParallelSplit" targetRef="manualArrangeDesk" />
+
+    <scriptTask id="scriptPrepareData" name="Prepare Data" scriptFormat="groovy">
+      <script><![CDATA[
+        def req = execution.getVariable("requestId")
+        execution.setVariable("prepared", true)
+      ]]></script>
+    </scriptTask>
+    <sequenceFlow id="flow_script_to_join" sourceRef="scriptPrepareData" targetRef="gatewayParallelJoin" />
+
+    <manualTask id="manualArrangeDesk" name="Arrange Desk/Asset" />
+    <sequenceFlow id="flow_manual_to_join" sourceRef="manualArrangeDesk" targetRef="gatewayParallelJoin" />
+
+    <parallelGateway id="gatewayParallelJoin" name="Parallel Join" />
+    <sequenceFlow id="flow_join_to_inclusive_split" sourceRef="gatewayParallelJoin" targetRef="gatewayInclusiveSplit" />
+
+    <!-- Inclusive branch -->
+    <inclusiveGateway id="gatewayInclusiveSplit" name="Optional Steps" />
+    <sequenceFlow id="flow_to_it_setup" sourceRef="gatewayInclusiveSplit" targetRef="serviceITSetup">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${needIT == true}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_to_hr_review" sourceRef="gatewayInclusiveSplit" targetRef="userHRReview">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${needHR == true}]]></conditionExpression>
+    </sequenceFlow>
+
+    <serviceTask id="serviceITSetup" name="IT Setup" activiti:delegateExpression="${itSetupDelegate}" />
+    <sequenceFlow id="flow_it_to_inclusive_join" sourceRef="serviceITSetup" targetRef="gatewayInclusiveJoin" />
+
+    <userTask
+      id="userHRReview"
+      name="HR Review"
+      activiti:candidateGroups="ROLE_HR"
+      activiti:formKey="hr-review-form" />
+    <sequenceFlow id="flow_hr_to_inclusive_join" sourceRef="userHRReview" targetRef="gatewayInclusiveJoin" />
+
+    <inclusiveGateway id="gatewayInclusiveJoin" name="Optional Join" />
+    <sequenceFlow id="flow_inclusive_join_to_subprocess" sourceRef="gatewayInclusiveJoin" targetRef="subProcessOnboarding" />
+
+    <!-- Embedded subprocess -->
+    <subProcess id="subProcessOnboarding" name="Embedded Onboarding">
+      <startEvent id="subStart" />
+      <sequenceFlow id="subFlow1" sourceRef="subStart" targetRef="subTask1" />
+      <userTask id="subTask1" name="Sub Task Approval" activiti:assignee="${manager}" />
+      <sequenceFlow id="subFlow2" sourceRef="subTask1" targetRef="subEnd" />
+      <endEvent id="subEnd" />
+    </subProcess>
+    <sequenceFlow id="flow_subprocess_to_call" sourceRef="subProcessOnboarding" targetRef="callSharedProcess" />
+
+    <!-- Call activity -->
+    <callActivity id="callSharedProcess" name="Call Shared Process" calledElement="sharedSupportProcess" />
+    <sequenceFlow id="flow_call_to_end_success" sourceRef="callSharedProcess" targetRef="endSuccess" />
+
+    <!-- End events -->
+    <endEvent id="endSuccess" name="Completed" />
+    <endEvent id="endRejected" name="Rejected" />
+
+  </process>
+</definitions>
+
